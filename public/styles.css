@@ -1,0 +1,59 @@
+:root {
+    --canvas: #f6f5f1; --surface: #ffffff; --surface-2: #fbfaf7;
+    --line: #e5e2d9; --line-strong: #d3cfc2;
+    --ink: #15140f; --ink-2: #4a473d; --muted: #78746a;
+    --accent: #9e6614; --accent-soft: #f3e8d4;
+    --shadow: 0 1px 2px rgba(21,20,15,0.04), 0 10px 28px -18px rgba(21,20,15,0.35);
+    color-scheme: light;
+  }
+  .dark {
+    --canvas: #0e0c0a; --surface: #171411; --surface-2: #1d1915;
+    --line: #2a2521; --line-strong: #3a332c;
+    --ink: #f4efe6; --ink-2: #cdc5b6; --muted: #9c9283;
+    --accent: #d99b38; --accent-soft: #2a2015;
+    --shadow: 0 1px 2px rgba(0,0,0,0.5), 0 16px 36px -22px rgba(0,0,0,0.9);
+    color-scheme: dark;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: var(--canvas); color: var(--ink);
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  ::selection { background: var(--accent); color: var(--canvas); }
+  input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
+  input[type='search']::-webkit-search-decoration { -webkit-appearance: none; }
+
+  .chip-active {
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+  }
+
+  dialog { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; }
+  dialog::backdrop { background: rgba(14, 12, 10, 0.55); backdrop-filter: blur(6px); }
+  dialog[open] { animation: modal-in 0.18s ease-out; }
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+
+  #cmsDrop.dragover { border-color: var(--accent); background: var(--accent-soft); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+
+  @media print {
+    :root, .dark {
+      --canvas:#fff; --surface:#fff; --surface-2:#f7f7f7;
+      --line:#ddd; --line-strong:#bbb; --ink:#111; --ink-2:#333;
+      --muted:#666; --accent:#8a5a10; --accent-soft:#f3e8d4; --shadow:none;
+    }
+    .no-print { display: none !important; }
+    article { break-inside: avoid; page-break-inside: avoid; }
+    .sticky { position: static !important; }
+    body { background: #fff !important; }
+  }

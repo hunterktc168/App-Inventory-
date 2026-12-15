@@ -1,0 +1,251 @@
+[
+  {
+    "id": "b1",
+    "name": "Kangaroo Bar",
+    "type": "Web app + site",
+    "purpose": "Editorial cocktail lounge showcase and Street 136 nightlife guide — live Phnom Penh opening status, filterable cocktail ledger, table-hold reservations, gallery lightbox, and Maps discovery — plus an authenticated Google Workspace Forms/Drive studio for staff surveys, VIP booth bookings, and feedback.",
+    "stack": [
+      "Next.js 15 (App Router)",
+      "React 19",
+      "TypeScript 5 (strict)",
+      "Tailwind CSS v4",
+      "motion/react",
+      "Firebase Auth",
+      "Google OAuth",
+      "Maps Places / Routes",
+      "@vis.gl/react-google-maps",
+      "lucide-react",
+      "Custom SVG icon set",
+      "next/font/google",
+      "ESLint 9"
+    ]
+  },
+  {
+    "id": "b2",
+    "name": "Heartland Condominium — Resident Portal",
+    "type": "Local-first web app",
+    "purpose": "Resident portal and tenancy documentation workspace: organize records, manage property and utility contacts, and draft, digitally sign, snapshot, and export a formal tenant complaint — all persisted locally in browser IndexedDB.",
+    "stack": [
+      "Next.js 15.4.9 (App Router)",
+      "React 19.2.1",
+      "TypeScript 5.9.3 (strict)",
+      "Tailwind CSS 4.1.11",
+      "idb (IndexedDB)",
+      "motion",
+      "lucide-react",
+      "@hookform/resolvers",
+      "clsx + tailwind-merge",
+      "class-variance-authority",
+      "next/font/google",
+      "ESLint 9.39.1"
+    ]
+  },
+  {
+    "id": "b3",
+    "name": "The Skillz",
+    "type": "Multi-agent workbench",
+    "purpose": "Collaborative Intelligence Architecture workbench enforcing O = C(L D): a pre-flight gate validates Context, Logic, and Data, then routes tasks across four Gemini personas (Architect, Engineer, Auditor, Strategy Scout) in sequential or parallel mode with live reasoning telemetry.",
+    "stack": [
+      "Next.js 15 App Router",
+      "Zero-React TypeScript client",
+      "esbuild ESM bundle",
+      "Tailwind CSS v4",
+      "@google/genai SDK",
+      "gemini-4-hydrogen",
+      "SSE streaming",
+      "Inline SVG/CSS animation",
+      "lucide-react",
+      "localStorage persistence",
+      "Origin + rate-limit guards"
+    ]
+  },
+  {
+    "id": "b4",
+    "name": "CIA · AAI — Collaborative Intelligence Architecture",
+    "type": "Conference SPA",
+    "purpose": "Multi-route summit application exploring AI, ML engineering, and human-AI collaboration: live canvas model simulations (Attention Graph, Latent Manifold, CIA/AAI Loop), agenda builder with clash detection and .ics export, procedural speaker emblems, pass studio, and Chaktomuk Hall venue explorer.",
+    "stack": [
+      "Vite 8",
+      "TypeScript (strict)",
+      "Hash router + localStorage",
+      "HTML5 Canvas 2D",
+      "Inline SVG",
+      "CSS custom properties",
+      "Google Fonts",
+      "Custom SVG icon set",
+      "Generated JPG assets"
+    ]
+  },
+  {
+    "id": "b5",
+    "name": "AAI Visual Studio",
+    "type": "Local-first photo restyling studio",
+    "purpose": "Local-first photo restyling studio built on the Next.js App Router: upload a photo from device or clipboard, explore 78 curated creative presets across four modes (Art Style, Famous Artist, Character/Cosplay, Scene & Activity), tune creative license, inspect the composed prompt, and manage the library privately in IndexedDB.",
+    "stack": [
+      "Next.js 15 (App Router)",
+      "React 19",
+      "TypeScript (strict)",
+      "Tailwind CSS v4",
+      "lucide-react",
+      "motion",
+      "sonner",
+      "Dexie.js",
+      "dexie-react-hooks",
+      "Zod",
+      "react-markdown",
+      "remark-gfm",
+      "Vitest",
+      "React Testing Library",
+      "fake-indexeddb",
+      "ESLint",
+      "Prettier"
+    ]
+  },
+  {
+    "id": "b6",
+    "name": "Phnom Penh Corpus — Editorial RAG Workbench & Compiler",
+    "type": "Local-first RAG workbench",
+    "purpose": "Local-first research workbench and RAG corpus compiler for Phnom Penh: structures city research across 50 curated subjects in 8 domains, enforces claim-level provenance and quarantine isolation before retrieval, pairs with Gemini Notebook for source extraction, and answers questions strictly over audited knowledge via a scoped grounded Q&A endpoint.",
+    "stack": [
+      "Next.js 15 (App Router)",
+      "React 19",
+      "TypeScript (strict)",
+      "@google/genai",
+      "gemini-4-hydrogen",
+      "Dexie.js",
+      "dexie-react-hooks",
+      "IndexedDB",
+      "Zod",
+      "IP rate limiter",
+      "Origin & Bearer gate",
+      "Tailwind CSS v4",
+      "motion/react",
+      "lucide-react",
+      "react-markdown",
+      "remark-gfm",
+      "Fraunces / Plus Jakarta Sans / JetBrains Mono / Kantumruy Pro"
+    ]
+  },
+  {
+    "id": "b7",
+    "name": "Google Classroom Course & Roster Hub",
+    "type": "Read-only Classroom workspace",
+    "purpose": "Mobile-first web workspace for exploring active Google Classroom courses and inspecting enrolled student rosters: least-privilege OAuth read-only scopes, paginated course discovery, race-condition-safe roster sync, Table/Cards layouts, real-time search and sorting, CSV/clipboard export, and a three-theme visual engine.",
+    "stack": [
+      "Next.js 15 (App Router)",
+      "React 19",
+      "TypeScript 5",
+      "Tailwind CSS v4",
+      "Firebase Auth (Google Provider)",
+      "Google Classroom REST API v1",
+      "motion/react",
+      "lucide-react",
+      "Plus Jakarta Sans & JetBrains Mono",
+      "In-memory OAuth token handling",
+      "Server-side API route proxies"
+    ]
+  },
+  {
+    "id": "b8",
+    "name": "AAI Global Kit Generator",
+    "type": "Full-stack ad localizer",
+    "purpose": "Full-stack web application for scaling localized marketing creatives from a single master ad image: server-side Gemini models translate on-image copy into the primary language of up to 195 target countries, preserving layout, typography, brand colors, and composition, with a dual-mode image-gen / vision-overlay pipeline, template gallery, batch generation, and before/after visual QA.",
+    "stack": [
+      "Vanilla TypeScript (Zero-React DOM)",
+      "TypeScript ~5.8.2 (strict)",
+      "Tailwind CSS v4 (@tailwindcss/vite)",
+      "Custom inline geometric SVG icons",
+      "HTML5 Canvas 2D compositor & transcoder",
+      "Express 4",
+      "Vite 6",
+      "tsx",
+      "esbuild",
+      "@google/genai ^3.7.0",
+      "gemini-3.1-flash-lite-image",
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash",
+      "Bricolage Grotesque / Plus Jakarta Sans / JetBrains Mono"
+    ]
+  },
+  {
+    "id": "b9",
+    "name": "QR Studio",
+    "type": "QR generator & print sign engine",
+    "purpose": "Precision QR code generator, WCAG contrast verification studio, and print-ready sign composition engine: encodes structured URL, Wi-Fi, vCard, plain text, email, and SMS payloads, verifies 7:1+ contrast, applies module/finder geometry, error correction, center logos, and frames, and composes multi-layer millimetre A4/A5 print signs exportable at 300 DPI.",
+    "stack": [
+      "Framework-free TypeScript core (strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes)",
+      "Next.js 15 (App Router)",
+      "React 19",
+      "Tailwind CSS v4 (@tailwindcss/postcss)",
+      "qr-code-styling",
+      "Canvas 2D text measurement",
+      "rAF-batched QRStore singleton",
+      "motion/react",
+      "lucide-react",
+      "Plus Jakarta Sans & JetBrains Mono",
+      "Vitest (node)",
+      "ESLint (eslint-config-next)",
+      "tsc --noEmit",
+      "Headless Chromium rendering"
+    ]
+  },
+  {
+    "id": "b10",
+    "name": "GateLine",
+    "type": "Android collaborative app",
+    "purpose": "Mobile-first, real-time collaborative Android app enforcing five-gate engineering discipline (Ideation, Strategy, Architecture, Engineering & Design, Build/Operations): 5-question intake seeds a 5-gate blueprint via Firestore batch, deterministic gate audits block advancement until every exit deliverable is verified, revocable 8-character invite codes sync teammates in real time with zero-trust access, and structured PROJECT STATE handoffs compile telemetry, deliverables, decisions, assumptions, and open questions.",
+    "stack": [
+      "Kotlin",
+      "Kotlin Coroutines",
+      "StateFlow",
+      "Jetpack Compose",
+      "Material Design 3",
+      "Navigation Compose (auth-gated routing)",
+      "Firebase Auth with Google Sign-In",
+      "Jetpack Credential Manager",
+      "Cloud Firestore Enterprise (real-time snapshots)",
+      "Firestore zero-trust Security Rules",
+      "MVVM with Repository pattern",
+      "sealed UiState error handling",
+      "Space Grotesk / Inter / JetBrains Mono (locally bundled)"
+    ]
+  },
+  {
+    "id": "b11",
+    "name": "AI Studio Pro",
+    "type": "Single-file white-label AI studio",
+    "purpose": "Self-contained white-label AI content creation studio that turns a 2-line idea into finished creative content: eight specialized agents (Brain, Writer, Artist, Director, Voice, Composer) run in sequence with live status to produce animated kids stories (5–50 min), images, videos, voiceovers, music, thumbnails, and SEO scripts. All processing is presented as native studio engines — no third-party model or company names anywhere in the UI — and the backend is designed so real providers can be swapped in server-side without touching the frontend.",
+    "stack": [
+      "HTML5 (single file, zero dependencies)",
+      "CSS3 (gradients, glassmorphism, keyframe animations)",
+      "Vanilla JavaScript (ES6+, async/await)",
+      "In-memory session state",
+      "Blob API + Clipboard API",
+      "Built-in Markdown renderer with live TOC",
+      "No build step (open index.html)"
+    ]
+  },
+  {
+    "id": "b12",
+    "name": "Boardroom — Executive AI Board of Directors",
+    "type": "Local-first executive advisory boardroom",
+    "purpose": "Local-first executive advisory boardroom for startup founders: a 7-seat board (six specialist directors plus an executive Chair) debate a venture dossier in sequence with cross-references by name, deliver 1:1 director consultations, run targeted Validation Challenge interrogations (hidden premise → 14-day smoke test → quantitative kill criterion), and synthesize ratified executive memos across four open stage-gates (Ideation, Validation, Business Plan, Marketing Strategy). Deliberations stream live, speak aloud via Web Speech API, and persist locally in IndexedDB with an offline deterministic mock engine.",
+    "stack": [
+      "Vanilla ES2022 Modules (zero-framework)",
+      "Vite 8",
+      "TypeScript (tsc --noEmit)",
+      "Tailwind CSS",
+      "Custom executive design tokens",
+      "Instrument Serif / Inter / JetBrains Mono",
+      "OpenAI Chat Completions SSE",
+      "Anthropic Messages API SSE",
+      "Google Gemini streamGenerateContent SSE",
+      "Offline mock LLM provider",
+      "IndexedDB (boardroom_db v2, 5 stores)",
+      "XSS-safe custom Markdown renderer",
+      "Web Speech API (speechSynthesis)",
+      "Hash-based SPA routing",
+      "Print/PDF media stylesheet"
+    ]
+  }
+]
