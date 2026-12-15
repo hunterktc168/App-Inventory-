@@ -247,5 +247,27 @@
       "Hash-based SPA routing",
       "Print/PDF media stylesheet"
     ]
+  },
+  {
+    "id": "b13",
+    "name": "Mercator",
+    "type": "AI consultation app",
+    "purpose": "Socratic product monetization strategist that reviews digital products and co-creates pricing grounded in customer value rather than spreadsheet assumptions — blending Drucker's customer effectiveness, Christensen's Jobs-to-Be-Done, and Carnegie's curiosity-led inquiry. Runs a four-tier Socratic inquiry (context, value & switching triggers, value realization & friction, 12-month ambition) with gentle contradiction detection, a live running strategic brief, cross-border USD unit-economics modeling (Stripe + US LLC, Paddle, Lemon Squeezy), systems-engineer billing blueprints (Postgres/Supabase DDL, RLS, idempotent webhooks), and executive Markdown brief export.",
+    "stack": [
+      "Next.js 15+ (App Router)",
+      "React 19",
+      "TypeScript",
+      "Tailwind CSS v4",
+      "motion/react",
+      "Lucide React",
+      "Fraunces + Plus Jakarta Sans + JetBrains Mono",
+      "@google/genai (Gemini, ThinkingLevel)",
+      "react-markdown",
+      "Firebase Auth (Google Sign-In)",
+      "Cloud Firestore",
+      "firestore.rules (verified-email owner-only)",
+      "Server-only GEMINI_API_KEY",
+      "ESLint 9"
+    ]
   }
 ]
