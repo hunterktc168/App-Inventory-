@@ -2,7 +2,8 @@
 
 const path = require('node:path');
 const express = require('express');
-const { listEntries, createEntry, deleteEntry, DB_PATH } = require('./db');
+const { driver, isPostgres } = require('../lib/db');
+const { validateEntryPayload } = require('../lib/validate');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,37 +12,37 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '256kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.get('/api/entries', (req, res) => {
-  res.json(listEntries());
+app.get('/api/entries', async (req, res) => {
+  try {
+    res.json(await driver.listEntries());
+  } catch (err) {
+    console.error('[api/entries]', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
-app.post('/api/entries', (req, res) => {
-  const { name, type, purpose, stack } = req.body ?? {};
-  const errors = [];
-  if (typeof name !== 'string' || !name.trim()) errors.push('name is required');
-  if (typeof type !== 'string' || !type.trim()) errors.push('type is required');
-  if (typeof purpose !== 'string' || !purpose.trim()) errors.push('purpose is required');
-  if (stack !== undefined && !Array.isArray(stack)) errors.push('stack must be an array of strings');
-  if (Array.isArray(stack) && stack.some((s) => typeof s !== 'string')) {
-    errors.push('stack must contain only strings');
+app.post('/api/entries', async (req, res) => {
+  const { errors, value } = validateEntryPayload(req.body);
+  if (errors) return res.status(400).json({ errors });
+  try {
+    res.status(201).json(await driver.createEntry(value));
+  } catch (err) {
+    console.error('[api/entries]', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
-  if (errors.length) return res.status(400).json({ errors });
-
-  const entry = createEntry({
-    name: name.trim(),
-    type: type.trim(),
-    purpose: purpose.trim(),
-    stack: (stack ?? []).map((s) => s.trim()).filter(Boolean)
-  });
-  res.status(201).json(entry);
 });
 
-app.delete('/api/entries/:id', (req, res) => {
-  const deleted = deleteEntry(req.params.id);
-  if (!deleted) {
-    return res.status(404).json({ error: 'Custom entry not found' });
+app.delete('/api/entries/:id', async (req, res) => {
+  try {
+    const deleted = await driver.deleteEntry(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Custom entry not found' });
+    }
+    res.status(204).end();
+  } catch (err) {
+    console.error('[api/entries/:id]', err);
+    res.status(500).json({ error: 'Internal server error' });
   }
-  res.status(204).end();
 });
 
 app.use((req, res) => {
@@ -53,5 +54,5 @@ app.use((req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Inventory app listening on http://localhost:${PORT}`);
-  console.log(`Database: ${DB_PATH}`);
+  console.log(`Database driver: ${isPostgres ? 'postgres' : 'sqlite'}`);
 });
