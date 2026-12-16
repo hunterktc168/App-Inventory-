@@ -1,7 +1,13 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: toggled by adding `.dark` to <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Theme tokens. Colors, shadows and radii are mapped to the CSS custom
+ * properties declared in public/styles.css so the same utility names work in
+ * both light and dark themes without per-class duplication.
+ */
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -12,11 +18,14 @@
   --color-ink2: var(--ink-2);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent2: var(--accent-2);
   --color-accentsoft: var(--accent-soft);
   --shadow-card: var(--shadow);
+  --shadow-lift: var(--shadow-lift);
+  --radius-card: var(--radius-card);
 }
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }

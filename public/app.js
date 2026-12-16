@@ -1,25 +1,20 @@
-/* =========================================================
-   BUILT-IN DATA
-   ========================================================= */
+'use strict';
 
 /* =========================================================
-   STATE + API
+   STATE
    ========================================================= */
 let DATA = [];
+let hasRendered = false;
 
-async function refreshData() {
-  const res = await fetch('/api/entries');
-  if (!res.ok) throw new Error(`Failed to load entries (${res.status})`);
-  DATA = await res.json();
-}
+const state = { q: '', type: 'all', stack: null, expanded: new Set(), view: 'comfortable', sort: 'default' };
+const CHIP_LIMIT = 6;
 
 /* =========================================================
    UTILITIES
    ========================================================= */
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const $ = sel => document.querySelector(sel);
-const state = { q: "", type: "all", stack: null, expanded: new Set() };
-const CHIP_LIMIT = 6;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 /* =========================================================
    ELEMENTS
@@ -32,6 +27,22 @@ const typeWrap = $('#typeFilters');
 const stackWrap = $('#stackFilter');
 const toastEl = $('#toast');
 const toastMsg = $('#toastMsg');
+const sortSelect = $('#sortSelect');
+const viewBtns = $$('.seg [data-view]');
+const siteHeader = $('#siteHeader');
+const progressEl = $('#scrollProgress');
+const backToTop = $('#backToTop');
+const menuBtn = $('#menuBtn');
+const mobileMenu = $('#mobileMenu');
+
+/* =========================================================
+   DATA
+   ========================================================= */
+async function refreshData() {
+  const res = await fetch('/api/entries');
+  if (!res.ok) throw new Error(`Failed to load entries (${res.status})`);
+  DATA = await res.json();
+}
 
 /* =========================================================
    THEME
@@ -39,9 +50,9 @@ const toastMsg = $('#toastMsg');
 const themeBtn = $('#themeBtn');
 function syncThemeIcons() {
   const dark = document.documentElement.classList.contains('dark');
-  themeBtn.querySelector('[data-icon="sun"]').classList.toggle('hidden', !dark);
-  themeBtn.querySelector('[data-icon="moon"]').classList.toggle('hidden', dark);
-  themeBtn.setAttribute('aria-label', dark ? "Switch to light mode" : "Switch to dark mode");
+  themeBtn.querySelector('[data-icon="sun"]').style.display = dark ? '' : 'none';
+  themeBtn.querySelector('[data-icon="moon"]').style.display = dark ? 'none' : '';
+  themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
 }
 themeBtn.addEventListener('click', () => {
   const dark = !document.documentElement.classList.contains('dark');
@@ -57,17 +68,18 @@ syncThemeIcons();
 let toastTimer;
 function showToast(msg) {
   toastMsg.textContent = msg;
-  toastEl.classList.remove('opacity-0'); toastEl.classList.add('opacity-100');
+  toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastEl.classList.add('opacity-0'); toastEl.classList.remove('opacity-100'); }, 1900);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
 }
 
 /* =========================================================
    STATS
    ========================================================= */
 function animateCount(el, target) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || target === 0) { el.textContent = target; return; }
-  const start = performance.now(), dur = 600;
+  if (!el) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || target === 0) { el.textContent = target; return; }
+  const start = performance.now(), dur = 700;
   (function tick(now) {
     const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
     el.textContent = Math.round(target * e);
@@ -75,61 +87,67 @@ function animateCount(el, target) {
   })(start);
 }
 function renderStats() {
-  const allTech = new Set(); DATA.forEach(d => d.stack.forEach(s => allTech.add(s)));
-  const nextCount = DATA.filter(d => d.stack.some(s => s.startsWith("Next.js"))).length;
-  const tsCount = DATA.filter(d => d.stack.some(s => /typescript/i.test(s))).length;
+  const allTech = new Set();
+  DATA.forEach((d) => d.stack.forEach((s) => allTech.add(s)));
+  const nextCount = DATA.filter((d) => d.stack.some((s) => s.startsWith('Next.js'))).length;
+  const tsCount = DATA.filter((d) => d.stack.some((s) => /typescript/i.test(s))).length;
   animateCount($('[data-stat="apps"]'), DATA.length);
   animateCount($('[data-stat="tech"]'), allTech.size);
   animateCount($('[data-stat="next"]'), nextCount);
   animateCount($('[data-stat="ts"]'), tsCount);
-  document.querySelectorAll('[data-chip="apps"]').forEach(el => el.textContent = DATA.length);
+  $$('[data-chip="apps"]').forEach((el) => { el.textContent = DATA.length; });
 }
 
 /* =========================================================
    FILTERS
    ========================================================= */
-function getTypes() { return ['all', ...Array.from(new Set(DATA.map(d => d.type)))]; }
+function getTypes() { return ['all', ...Array.from(new Set(DATA.map((d) => d.type)))]; }
 
 function renderTypeFilters() {
-  typeWrap.innerHTML = getTypes().map(t => {
+  typeWrap.innerHTML = getTypes().map((t) => {
     const label = t === 'all' ? 'All types' : t;
-    return `<button type="button" data-type="${esc(t)}" class="type-chip rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink2 transition-colors hover:border-accent hover:text-accent">${esc(label)}</button>`;
+    return `<button type="button" data-type="${esc(t)}" class="type-chip">${esc(label)}</button>`;
   }).join('');
   syncTypeFilters();
 }
 function syncTypeFilters() {
-  typeWrap.querySelectorAll('.type-chip').forEach(btn => btn.classList.toggle('chip-active', btn.dataset.type === state.type));
+  typeWrap.querySelectorAll('.type-chip').forEach((btn) => btn.classList.toggle('chip-active', btn.dataset.type === state.type));
 }
-typeWrap.addEventListener('click', e => {
+typeWrap.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-type]');
   if (!btn) return;
   state.type = btn.dataset.type;
-  syncTypeFilters();
   render();
 });
 
 function renderStackFilter() {
-  if (!state.stack) { stackWrap.classList.add('hidden'); stackWrap.innerHTML = ''; return; }
-  stackWrap.classList.remove('hidden');
+  if (!state.stack) { stackWrap.hidden = true; stackWrap.innerHTML = ''; return; }
+  stackWrap.hidden = false;
   stackWrap.innerHTML = `
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Stack</span>
-      <button type="button" id="clearStack" class="chip-active inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-[10.5px]">
-        ${esc(state.stack)} <svg class="h-3 w-3"><use href="#i-x"/></svg>
-      </button>
-    </div>`;
+    <span class="eyebrow">Stack</span>
+    <button type="button" id="clearStack" class="stack-pill chip-active">
+      ${esc(state.stack)} <svg class="icon"><use href="#i-x"/></svg>
+    </button>`;
   $('#clearStack').addEventListener('click', () => { state.stack = null; renderStackFilter(); render(); });
 }
 
 /* =========================================================
-   MATCH + RENDER
+   SORT + MATCH + RENDER
    ========================================================= */
+function sorted(list) {
+  const arr = list.slice();
+  if (state.sort === 'name') arr.sort((a, b) => a.name.localeCompare(b.name));
+  else if (state.sort === 'type') arr.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+  else if (state.sort === 'stack') arr.sort((a, b) => b.stack.length - a.stack.length);
+  return arr;
+}
+
 function matches(entry) {
   if (state.type !== 'all' && entry.type !== state.type) return false;
   if (state.stack && !entry.stack.includes(state.stack)) return false;
   if (!state.q) return true;
   const q = state.q.toLowerCase();
-  return (entry.name + " " + entry.type + " " + entry.purpose + " " + entry.stack.join(" ")).toLowerCase().includes(q);
+  return (entry.name + ' ' + entry.type + ' ' + entry.purpose + ' ' + entry.stack.join(' ')).toLowerCase().includes(q);
 }
 
 function cardHTML(entry, index) {
@@ -138,63 +156,81 @@ function cardHTML(entry, index) {
   const visible = showAll ? entry.stack : entry.stack.slice(0, CHIP_LIMIT);
   const hidden = entry.stack.length - visible.length;
 
-  const chips = visible.map(s => `
-    <button type="button" data-stack="${esc(s)}" class="rounded-md border border-line bg-surface2 px-2 py-1 font-mono text-[10.5px] leading-none text-ink2 transition-colors hover:border-accent hover:text-accent">${esc(s)}</button>`).join('');
+  const chips = visible.map((s) => `<button type="button" data-stack="${esc(s)}" class="stack-chip">${esc(s)}</button>`).join('');
 
   const toggle = entry.stack.length > CHIP_LIMIT ? `
-    <button type="button" data-expand="${esc(entry.id)}" class="inline-flex items-center gap-1 rounded-md border border-dashed border-linestrong px-2 py-1 font-mono text-[10.5px] leading-none text-muted transition-colors hover:border-accent hover:text-accent">
-      ${expanded ? "Show less" : "+" + hidden + " more"}
-      <svg class="h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}"><use href="#i-chevron"/></svg>
+    <button type="button" data-expand="${esc(entry.id)}" class="stack-toggle${expanded ? ' open' : ''}">
+      ${expanded ? 'Show less' : '+' + hidden + ' more'}
+      <svg class="icon"><use href="#i-chevron"/></svg>
     </button>` : '';
 
-  const badge = entry.custom ? `<span class="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accentsoft px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-accent">custom</span>` : '';
+  const badge = entry.custom ? `<span class="badge-custom"><svg class="icon"><use href="#i-spark"/></svg>custom</span>` : '';
+
+  const del = entry.custom ? `
+    <button type="button" data-del="${esc(entry.id)}" class="iconbtn danger" title="Delete entry" aria-label="Delete ${esc(entry.name)}">
+      <svg class="icon"><use href="#i-trash"/></svg>
+    </button>` : '';
 
   return `
-  <article class="group rounded-2xl border border-line bg-surface shadow-card transition-colors hover:border-linestrong">
-    <div class="flex gap-3.5 p-5 sm:gap-5 sm:p-6">
-      <div class="shrink-0">
-        <span class="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface2 font-mono text-[11px] font-semibold tabular-nums text-muted">${String(index + 1).padStart(2, '0')}</span>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-[17px] font-bold leading-snug tracking-tight">${esc(entry.name)}</h3>
-              ${badge}
-            </div>
-            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span class="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface2 px-2 py-0.5 text-[11px] font-medium text-ink2">
-                <svg class="h-3 w-3 text-muted"><use href="#i-window"/></svg> ${esc(entry.type)}
-              </span>
-            </div>
+  <article class="card">
+    <div class="card-inner">
+      <div class="card-index">${String(index + 1).padStart(2, '0')}</div>
+      <div class="card-body">
+        <div class="card-head">
+          <div class="card-title">
+            <h3>${esc(entry.name)}</h3>
+            ${badge}
           </div>
-          <div class="no-print flex shrink-0 items-center gap-1">
-            ${entry.custom ? `<button type="button" data-del="${esc(entry.id)}" title="Delete entry" aria-label="Delete ${esc(entry.name)}" class="rounded-lg border border-line bg-surface p-2 text-muted transition-colors hover:border-red-500/60 hover:text-red-500"><svg class="h-3.5 w-3.5"><use href="#i-trash"/></svg></button>` : ''}
-            <button type="button" data-copy="${esc(entry.id)}" title="Copy as Markdown row" aria-label="Copy ${esc(entry.name)}" class="rounded-lg border border-line bg-surface p-2 text-muted transition-colors hover:border-accent hover:text-accent"><svg class="h-3.5 w-3.5"><use href="#i-copy"/></svg></button>
+          <div class="card-actions">
+            ${del}
+            <button type="button" data-copy="${esc(entry.id)}" class="iconbtn" title="Copy as Markdown row" aria-label="Copy ${esc(entry.name)}">
+              <svg class="icon"><use href="#i-copy"/></svg>
+            </button>
           </div>
         </div>
-        <p class="mt-3 text-[13.5px] leading-relaxed text-ink2">${esc(entry.purpose)}</p>
-        <div class="mt-4 border-t border-line pt-3.5">
-          <div class="flex items-center gap-1.5 text-muted">
-            <svg class="h-3.5 w-3.5"><use href="#i-layers"/></svg>
-            <span class="font-mono text-[10px] uppercase tracking-[0.16em]">Stack</span>
-            <span class="font-mono text-[10px] tabular-nums">· ${entry.stack.length}</span>
+        <span class="type-tag"><svg class="icon"><use href="#i-window"/></svg> ${esc(entry.type)}</span>
+        <p class="card-purpose">${esc(entry.purpose)}</p>
+        <div class="card-stack">
+          <div class="stack-head">
+            <svg class="icon"><use href="#i-layers"/></svg>
+            <span class="eyebrow">Stack</span>
+            <span class="eyebrow">· ${entry.stack.length}</span>
           </div>
-          <div class="mt-2.5 flex flex-wrap gap-1.5">${chips}${toggle}</div>
+          <div class="stack-tags">${chips}${toggle}</div>
         </div>
       </div>
     </div>
   </article>`;
 }
 
-function render() {
-  const results = DATA.filter(matches);
-  listEl.innerHTML = results.map(e => cardHTML(e, DATA.indexOf(e))).join('');
-  emptyEl.classList.toggle('hidden', results.length > 0);
-  listEl.classList.toggle('hidden', results.length === 0);
-  countEl.textContent = results.length + (results.length === 1 ? " result" : " results");
+function render({ revealFirst = false } = {}) {
+  const results = sorted(DATA.filter(matches));
+  listEl.innerHTML = results.map((e, i) => cardHTML(e, i)).join('');
+
+  const hasResults = results.length > 0;
+  emptyEl.hidden = hasResults;
+  listEl.hidden = !hasResults;
+  countEl.textContent = results.length + (results.length === 1 ? ' result' : ' results');
   syncTypeFilters();
+
+  if (revealFirst) {
+    listEl.querySelectorAll('.card').forEach((c) => c.classList.add('reveal'));
+    revealNow(listEl);
+    hasRendered = true;
+  }
 }
+
+/* =========================================================
+   VIEW + SORT CONTROLS
+   ========================================================= */
+function setView(v) {
+  state.view = v;
+  listEl.classList.toggle('compact', v === 'compact');
+  viewBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+}
+viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
+sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; render(); });
 
 /* =========================================================
    LIST EVENTS
@@ -212,17 +248,18 @@ listEl.addEventListener('click', async (e) => {
 
   const copyBtn = e.target.closest('[data-copy]');
   if (copyBtn) {
-    const entry = DATA.find(d => d.id === copyBtn.dataset.copy);
+    const index = DATA.findIndex((d) => d.id === copyBtn.dataset.copy);
+    const entry = DATA[index];
     if (entry) {
-      const row = `| ${DATA.indexOf(entry) + 1} | ${entry.name} | ${entry.type} | ${entry.purpose} | ${entry.stack.join(", ")} |`;
-      copyText(row, "Row copied as Markdown");
+      const row = `| ${index + 1} | ${entry.name} | ${entry.type} | ${entry.purpose} | ${entry.stack.join(', ')} |`;
+      copyText(row, 'Row copied as Markdown');
     }
     return;
   }
 
   const delBtn = e.target.closest('[data-del]');
   if (delBtn) {
-    const entry = DATA.find(d => d.id === delBtn.dataset.del);
+    const entry = DATA.find((d) => d.id === delBtn.dataset.del);
     if (!entry || !entry.custom) return;
     if (!confirm(`Delete "${entry.name}" from the inventory?`)) return;
     try {
@@ -233,10 +270,10 @@ listEl.addEventListener('click', async (e) => {
       renderStackFilter();
       render();
       renderStats();
-      showToast("Entry deleted");
+      showToast('Entry deleted');
     } catch (err) {
       console.error('[delete] failed:', err);
-      showToast("Delete failed — entry kept");
+      showToast('Delete failed — entry kept');
     }
   }
 });
@@ -244,11 +281,11 @@ listEl.addEventListener('click', async (e) => {
 /* =========================================================
    SEARCH
    ========================================================= */
-searchEl.addEventListener('input', e => { state.q = e.target.value.trim(); render(); });
+searchEl.addEventListener('input', (e) => { state.q = e.target.value.trim(); render(); });
 
 $('#resetBtn').addEventListener('click', () => {
-  state.q = ""; state.type = "all"; state.stack = null;
-  searchEl.value = "";
+  state.q = ''; state.type = 'all'; state.stack = null;
+  searchEl.value = '';
   renderStackFilter(); render();
 });
 
@@ -256,73 +293,47 @@ $('#resetBtn').addEventListener('click', () => {
    CLIPBOARD — robust, with off-screen visible textarea fallback
    ========================================================= */
 async function copyText(text, msg) {
-  console.log('[copyText] attempting copy, length:', text.length);
-
-  // 1. Modern Clipboard API
   if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(text);
-      console.log('[copyText] Clipboard API succeeded');
       showToast(msg);
       return;
     } catch (err) {
       console.warn('[copyText] Clipboard API failed, falling back:', err);
     }
-  } else {
-    console.warn('[copyText] Clipboard API unavailable (insecure context or no navigator.clipboard)');
   }
 
-  // 2. execCommand fallback — visible off-screen textarea (opacity:0 breaks on Chrome/Safari)
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.cssText =
-    'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:1;font-size:16px;padding:0;border:0;outline:none';
+  ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:1;font-size:16px;padding:0;border:0;outline:none';
   document.body.appendChild(ta);
-
   ta.focus();
   ta.select();
   ta.setSelectionRange(0, ta.value.length);
 
   let ok = false;
-  try {
-    ok = document.execCommand('copy');
-    console.log('[copyText] execCommand returned:', ok);
-  } catch (err) {
-    console.error('[copyText] execCommand threw:', err);
-  }
+  try { ok = document.execCommand('copy'); } catch (err) { console.error('[copyText] execCommand threw:', err); }
   document.body.removeChild(ta);
 
-  if (ok) {
-    showToast(msg);
-  } else {
-    console.error('[copyText] BOTH clipboard paths failed');
-    showToast('Copy failed — press Ctrl/Cmd+C');
-  }
+  showToast(ok ? msg : 'Copy failed — press Ctrl/Cmd+C');
 }
 
-/* =========================================================
-   COPY TABLE
-   ========================================================= */
+/* ---- Copy whole table ---- */
 $('#copyAllBtn').addEventListener('click', () => {
-  console.log('[copyAllBtn] clicked, DATA length:', DATA.length);
-  const header = "| # | Name | Type | Purpose | Stack |";
-  const divider = "|---|---|---|---|---|";
-  const rows = DATA.map((d, i) => `| ${i + 1} | ${d.name} | ${d.type} | ${d.purpose} | ${d.stack.join(", ")} |`);
-  copyText([header, divider, ...rows].join("\n"), "Inventory table copied");
+  const header = '| # | Name | Type | Purpose | Stack |';
+  const divider = '|---|---|---|---|---|';
+  const rows = sorted(DATA).map((d, i) => `| ${i + 1} | ${d.name} | ${d.type} | ${d.purpose} | ${d.stack.join(', ')} |`);
+  copyText([header, divider, ...rows].join('\n'), 'Inventory table copied');
 });
 
 /* =========================================================
-   PRINT — robust, with sandbox detection
+   PRINT
    ========================================================= */
 $('#printBtn').addEventListener('click', () => {
-  console.log('[printBtn] clicked');
   try {
-    if (typeof window.print !== 'function') {
-      throw new Error('window.print is not a function');
-    }
+    if (typeof window.print !== 'function') throw new Error('window.print is not a function');
     window.print();
-    console.log('[printBtn] window.print() invoked');
   } catch (err) {
     console.error('[printBtn] print failed:', err);
     showToast('Print blocked here — use Ctrl/Cmd+P');
@@ -334,32 +345,34 @@ $('#printBtn').addEventListener('click', () => {
    ========================================================= */
 $('#resetCustomBtn').addEventListener('click', async () => {
   const custom = DATA.filter((e) => e.custom);
-  if (custom.length === 0) { showToast("No custom entries"); return; }
+  if (custom.length === 0) { showToast('No custom entries'); return; }
   if (!confirm(`Remove all ${custom.length} custom entries? Built-in records will remain.`)) return;
   try {
-    await Promise.all(
-      custom.map((e) =>
-        fetch(`/api/entries/${encodeURIComponent(e.id)}`, { method: 'DELETE' })
-      )
-    );
+    await Promise.all(custom.map((e) => fetch(`/api/entries/${encodeURIComponent(e.id)}`, { method: 'DELETE' })));
     await refreshData();
     renderTypeFilters(); renderStackFilter(); render(); renderStats();
-    showToast("Custom entries cleared");
+    showToast('Custom entries cleared');
   } catch (err) {
     console.error('[resetCustom] failed:', err);
-    showToast("Reset failed — entries kept");
+    showToast('Reset failed — entries kept');
   }
 });
 
 /* =========================================================
+   OPEN ADD MODAL (nav + hero + shortcut)
+   ========================================================= */
+$('#heroAdd').addEventListener('click', openCms);
+
+/* =========================================================
    KEYBOARD SHORTCUTS
    ========================================================= */
-document.addEventListener('keydown', e => {
+document.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   const typing = tag === 'INPUT' || tag === 'TEXTAREA';
   if (e.key === '/' && !typing && !cmsModal.open) { e.preventDefault(); searchEl.focus(); searchEl.select(); }
-  if (e.key === 'Escape' && document.activeElement === searchEl) {
-    searchEl.value = ""; state.q = ""; searchEl.blur(); render();
+  if (e.key === 'Escape') {
+    if (document.activeElement === searchEl) { searchEl.value = ''; state.q = ''; searchEl.blur(); render(); }
+    if (mobileMenu.classList.contains('open')) { mobileMenu.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
   }
   if (e.key === 'n' && !typing && !e.metaKey && !e.ctrlKey && !cmsModal.open) { e.preventDefault(); openCms(); }
 });
@@ -440,7 +453,7 @@ function parseMarkdown(text) {
     if (!inStack) continue;
 
     if (line.trim().startsWith('|')) {
-      const cells = line.split('|').map(c => c.trim());
+      const cells = line.split('|').map((c) => c.trim());
       if (cells.length < 3) continue;
       const col1 = cells[1], col2 = cells[2];
       if (!col1 || !col2) continue;
@@ -452,7 +465,7 @@ function parseMarkdown(text) {
     }
 
     if (line.includes('\t')) {
-      const cells = line.split('\t').map(c => c.trim()).filter(Boolean);
+      const cells = line.split('\t').map((c) => c.trim()).filter(Boolean);
       if (cells.length >= 2 && cells[0].length < 30 && cells[1].length < 200) {
         if (/^(layer|category|tool|technology|tech|name)$/i.test(cleanInline(cells[0]))) continue;
         const clean = cleanInline(cells[1]);
@@ -477,7 +490,7 @@ function parseMarkdown(text) {
    CMS MODAL
    ========================================================= */
 const cmsModal = $('#cmsModal');
-const cmsTabs = document.querySelectorAll('.cms-tab');
+const cmsTabs = $$('.cms-tab');
 const cmsPanels = { paste: $('[data-panel="paste"]'), file: $('[data-panel="file"]') };
 const cmsPaste = $('#cmsPaste');
 const cmsDrop = $('#cmsDrop');
@@ -496,12 +509,12 @@ let cmsInputText = '';
 function openCms() {
   cmsInputText = '';
   cmsPaste.value = '';
-  cmsFileName.classList.add('hidden');
+  cmsFileName.hidden = true;
   cmsFileName.textContent = '';
-  cmsPreview.classList.add('hidden');
+  cmsPreview.hidden = true;
   cmsName.value = ''; cmsType.value = ''; cmsPurpose.value = ''; cmsStack.value = '';
-  cmsSubmit.dataset.enabled = 'false';
-  cmsSubmit.disabled = true;
+  updateSubmitState();
+  updateStackCount();
   cmsHint.textContent = 'Paste or drop a file, then parse.';
   setCmsTab('paste');
   cmsModal.showModal();
@@ -511,47 +524,47 @@ function openCms() {
 function closeCms() { cmsModal.close(); }
 
 function setCmsTab(name) {
-  cmsTabs.forEach(t => t.dataset.active = (t.dataset.tab === name) ? 'true' : 'false');
-  Object.entries(cmsPanels).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+  cmsTabs.forEach((t) => { t.dataset.active = (t.dataset.tab === name) ? 'true' : 'false'; });
+  Object.entries(cmsPanels).forEach(([k, el]) => { el.hidden = (k !== name); });
 }
 
-cmsTabs.forEach(t => t.addEventListener('click', () => setCmsTab(t.dataset.tab)));
+cmsTabs.forEach((t) => t.addEventListener('click', () => setCmsTab(t.dataset.tab)));
 
 $('#addBtn').addEventListener('click', openCms);
 $('#cmsClose').addEventListener('click', closeCms);
 $('#cmsCancel').addEventListener('click', closeCms);
-cmsModal.addEventListener('click', e => { if (e.target === cmsModal) closeCms(); });
+cmsModal.addEventListener('click', (e) => { if (e.target === cmsModal) closeCms(); });
 
 $('#cmsBrowse').addEventListener('click', () => cmsFileInput.click());
-cmsFileInput.addEventListener('change', async e => {
+cmsFileInput.addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
   if (f) await handleFile(f);
   cmsFileInput.value = '';
 });
-['dragenter','dragover'].forEach(ev => cmsDrop.addEventListener(ev, e => {
+['dragenter', 'dragover'].forEach((ev) => cmsDrop.addEventListener(ev, (e) => {
   e.preventDefault(); cmsDrop.classList.add('dragover');
 }));
-['dragleave','drop'].forEach(ev => cmsDrop.addEventListener(ev, e => {
+['dragleave', 'drop'].forEach((ev) => cmsDrop.addEventListener(ev, (e) => {
   e.preventDefault(); cmsDrop.classList.remove('dragover');
 }));
-cmsDrop.addEventListener('drop', async e => {
+cmsDrop.addEventListener('drop', async (e) => {
   const f = e.dataTransfer?.files?.[0];
   if (f) await handleFile(f);
 });
 
 async function handleFile(file) {
   if (!/\.(md|markdown)$/i.test(file.name) && !/markdown|text\/plain/.test(file.type)) {
-    showToast("Please drop a .md file");
+    showToast('Please drop a .md file');
     return;
   }
   try {
     const text = await file.text();
     cmsInputText = text;
     cmsPaste.value = text;
-    cmsFileName.textContent = file.name + " · " + (file.size / 1024).toFixed(1) + " KB";
-    cmsFileName.classList.remove('hidden');
-    cmsHint.textContent = "File loaded. Click Parse.";
-  } catch { showToast("Could not read file"); }
+    cmsFileName.textContent = file.name + ' · ' + (file.size / 1024).toFixed(1) + ' KB';
+    cmsFileName.hidden = false;
+    cmsHint.textContent = 'File loaded. Click Parse.';
+  } catch { showToast('Could not read file'); }
 }
 
 $('#cmsParse').addEventListener('click', doParse);
@@ -559,13 +572,13 @@ $('#cmsReparse').addEventListener('click', doParse);
 
 function doParse() {
   const text = (cmsPaste.value || cmsInputText || '').trim();
-  if (!text) { showToast("Paste or upload some text first"); return; }
+  if (!text) { showToast('Paste or upload some text first'); return; }
   const parsed = parseMarkdown(text);
   cmsName.value = parsed.name;
   cmsType.value = parsed.type;
   cmsPurpose.value = parsed.purpose;
   cmsStack.value = parsed.stack.join('\n');
-  cmsPreview.classList.remove('hidden');
+  cmsPreview.hidden = false;
   updateStackCount();
   updateSubmitState();
   cmsHint.textContent = parsed.stack.length
@@ -575,24 +588,25 @@ function doParse() {
 }
 
 function updateStackCount() {
-  const count = cmsStack.value.split('\n').map(s => s.trim()).filter(Boolean).length;
+  const count = cmsStack.value.split('\n').map((s) => s.trim()).filter(Boolean).length;
   cmsStackCount.textContent = count;
 }
 cmsStack.addEventListener('input', updateStackCount);
 
 function updateSubmitState() {
-  const ok = cmsName.value.trim() && cmsType.value.trim() && cmsPurpose.value.trim();
-  cmsSubmit.dataset.enabled = ok ? 'true' : 'false';
+  const ok = Boolean(cmsName.value.trim() && cmsType.value.trim() && cmsPurpose.value.trim());
   cmsSubmit.disabled = !ok;
+  cmsSubmit.style.opacity = ok ? '1' : '.5';
+  cmsSubmit.style.cursor = ok ? 'pointer' : 'not-allowed';
 }
-[cmsName, cmsType, cmsPurpose].forEach(el => el.addEventListener('input', updateSubmitState));
+[cmsName, cmsType, cmsPurpose].forEach((el) => el.addEventListener('input', updateSubmitState));
 
 cmsSubmit.addEventListener('click', async () => {
   const entry = {
     name: cmsName.value.trim(),
     type: cmsType.value.trim(),
     purpose: cmsPurpose.value.trim(),
-    stack: cmsStack.value.split('\n').map(s => s.trim()).filter(Boolean)
+    stack: cmsStack.value.split('\n').map((s) => s.trim()).filter(Boolean)
   };
   if (!entry.name || !entry.type || !entry.purpose) return;
 
@@ -614,26 +628,89 @@ cmsSubmit.addEventListener('click', async () => {
     renderStats();
 
     closeCms();
-    showToast("Entry added to inventory");
+    showToast('Entry added to inventory');
   } catch (err) {
     console.error('[addEntry] failed:', err);
-    showToast("Could not save entry");
+    showToast('Could not save entry');
     updateSubmitState();
   }
 });
 
 /* =========================================================
+   SCROLL-DRIVEN UI — progress, sticky header, back-to-top, nav
+   ========================================================= */
+const navSections = ['insights', 'register', 'guide']
+  .map((id) => document.getElementById(id))
+  .filter(Boolean);
+
+function updateActiveNav() {
+  const y = window.scrollY + 130;
+  let current = '';
+  for (const sec of navSections) if (sec.offsetTop <= y) current = '#' + sec.id;
+  $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === current));
+}
+
+let ticking = false;
+function onScroll() {
+  const y = window.scrollY;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  progressEl.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+  siteHeader.classList.toggle('scrolled', y > 8);
+  backToTop.classList.toggle('show', y > 520);
+  updateActiveNav();
+}
+window.addEventListener('scroll', () => {
+  if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); }
+}, { passive: true });
+
+/* ---- Back to top (FAB + footer link) ---- */
+[backToTop, $('#footerTop')].forEach((btn) => btn.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}));
+
+/* =========================================================
+   MOBILE MENU
+   ========================================================= */
+menuBtn.addEventListener('click', () => {
+  const open = mobileMenu.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+mobileMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
+  mobileMenu.classList.remove('open');
+  menuBtn.setAttribute('aria-expanded', 'false');
+}));
+
+/* =========================================================
+   SCROLL REVEAL
+   ========================================================= */
+const revealIO = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries, obs) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
+  : null;
+
+function revealNow(scope) {
+  const nodes = (scope || document).querySelectorAll('.reveal:not(.in)');
+  if (!revealIO) { nodes.forEach((n) => n.classList.add('in')); return; }
+  nodes.forEach((n) => revealIO.observe(n));
+}
+
+/* =========================================================
    INIT
    ========================================================= */
+setView('comfortable');
+revealNow(document);
+
 refreshData()
   .then(() => {
     renderTypeFilters();
     renderStackFilter();
-    render();
+    render({ revealFirst: true });
     renderStats();
+    onScroll();
   })
   .catch((err) => {
     console.error('[init] failed to load entries:', err);
     countEl.textContent = 'Could not load inventory';
-    showToast("Failed to load inventory — is the server running?");
+    showToast('Failed to load inventory — is the server running?');
   });
